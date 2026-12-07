@@ -178,43 +178,31 @@
 #elif !(defined(__unix__) || defined(__APPLE__) || defined(_WIN32))
 #error Trying to compile RK Test on an unsupported platform.
 #endif
-
+#if defined(__GNUC__) || defined(__clang__)
+#define RKTEST_UNUSED __attribute__((unused))
+#else
+#define RKTEST_UNUSED
+#endif
 /* Public API --------------------------------------------------------------- */
 int rktest_main(int argc, const char* argv[]);
 
-#define TEST(SUITE, NAME)                                                              \
-	void SUITE##_##NAME##_impl(void);                                                  \
-	const rktest_test_t SUITE##_##NAME##_data = {                                      \
-		.suite_name = #SUITE,                                                          \
-		.test_name = #NAME,                                                            \
-		.run = &SUITE##_##NAME##_impl                                                  \
-	};                                                                                 \
-	ADD_TO_MEMORY_SECTION_BEGIN                                                        \
-	const rktest_test_t* const SUITE##_##NAME##_data##_##ptr = &SUITE##_##NAME##_data; \
-	ADD_TO_MEMORY_SECTION_END                                                          \
-	void SUITE##_##NAME##_impl(void)
+#define TEST(SUITE, NAME) \
+	RKTEST_IMPL_TEST(SUITE, NAME, 0)
 
-#define TEST_SETUP(SUITE)                                                            \
-	void SUITE##_##setup(void);                                                      \
-	const rktest_test_t SUITE##_##setup##_data = {                                   \
-		.suite_name = #SUITE,                                                        \
-		.setup = &SUITE##_##setup                                                    \
-	};                                                                               \
-	ADD_TO_MEMORY_SECTION_BEGIN                                                      \
-	const rktest_test_t* const SUITE##_##setup##_data##_##ptr = &SUITE##_setup_data; \
-	ADD_TO_MEMORY_SECTION_END                                                        \
-	void SUITE##_setup(void)
+#define TEST_F(SUITE, NAME) \
+	RKTEST_IMPL_TEST(SUITE, NAME, sizeof(struct SUITE))
 
-#define TEST_TEARDOWN(SUITE)                                                               \
-	void SUITE##_##teardown(void);                                                         \
-	const rktest_test_t SUITE##_##teardown##_data = {                                      \
-		.suite_name = #SUITE,                                                              \
-		.teardown = &SUITE##_##teardown                                                    \
-	};                                                                                     \
-	ADD_TO_MEMORY_SECTION_BEGIN                                                            \
-	const rktest_test_t* const SUITE##_##teardown##_data##_##ptr = &SUITE##_teardown_data; \
-	ADD_TO_MEMORY_SECTION_END                                                              \
-	void SUITE##_teardown(void)
+#define TEST_SETUP(SUITE) \
+	RKTEST_IMPL_SETUPTEARDOWN(SUITE, setup, _test)
+
+#define TEST_TEARDOWN(SUITE) \
+	RKTEST_IMPL_SETUPTEARDOWN(SUITE, teardown, _test)
+
+#define TESTSUITE_SETUP(SUITE) \
+	RKTEST_IMPL_SETUPTEARDOWN(SUITE, setup, _suite)
+
+#define TESTSUITE_TEARDOWN(SUITE) \
+	RKTEST_IMPL_SETUPTEARDOWN(SUITE, teardown, _suite)
 
 /* Failure macro */
 #define FAIL() RKTEST_FAIL(true, " ")
@@ -373,6 +361,8 @@ int rktest_main(int argc, const char* argv[]);
 #define ADD_TO_MEMORY_SECTION_END
 #endif
 
+#define rktest_fixture_per_test false
+#define rktest_fixture_per_suite true
 // Collects all the information from a TEST() macro
 //
 // Instances of the struct are stored locally in the unit test files. Pointers
@@ -381,11 +371,41 @@ int rktest_main(int argc, const char* argv[]);
 typedef struct {
 	const char* suite_name;
 	const char* test_name;
-	void (*run)(void);
-	void (*setup)(void);
-	void (*teardown)(void);
+	void (*run)(void*);
+	void (*setup)(void*);
+	void (*teardown)(void*);
+	unsigned fixture_size;
+	bool fixture_per_suite;
 	bool is_disabled;
 } rktest_test_t;
+
+#define RKTEST_IMPL_TEST(SUITE, NAME, FIXTURE_SIZE) \
+	struct SUITE; \
+	void SUITE##_##NAME##_impl(struct SUITE *); \
+	const rktest_test_t SUITE##_##NAME##_data = { \
+		.suite_name = #SUITE, \
+		.test_name = #NAME, \
+		.run = (void(*)(void*)) &SUITE##_##NAME##_impl, \
+		.fixture_size = (unsigned)FIXTURE_SIZE, \
+	}; \
+	ADD_TO_MEMORY_SECTION_BEGIN \
+	const rktest_test_t* const SUITE##_##NAME##_data_ptr = &SUITE##_##NAME##_data; \
+	ADD_TO_MEMORY_SECTION_END \
+	void SUITE##_##NAME##_impl(struct SUITE RKTEST_UNUSED *self)
+
+#define RKTEST_IMPL_SETUPTEARDOWN(SUITE, UpDown, TestOrSuite) \
+	struct SUITE; \
+	void SUITE##_##UpDown##TestOrSuite(struct SUITE *); \
+	const rktest_test_t SUITE##_##UpDown##TestOrSuite##_data = { \
+		.suite_name = #SUITE, \
+		.UpDown = (void(*)(void*)) &SUITE##_##UpDown##TestOrSuite, \
+		.fixture_per_suite = rktest_fixture_per##TestOrSuite, \
+	}; \
+	ADD_TO_MEMORY_SECTION_BEGIN \
+	const rktest_test_t* const SUITE##_##UpDown##TestOrSuite##_data_ptr \
+	                        = &SUITE##_##UpDown##TestOrSuite##_data; \
+	ADD_TO_MEMORY_SECTION_END \
+	void SUITE##_##UpDown##TestOrSuite(struct SUITE RKTEST_UNUSED *self)
 
 /* Assertions */
 #define RKTEST_CHECK_EXPECT false
@@ -806,9 +826,12 @@ typedef struct {
 typedef struct {
 	const char* name;
 	vec_t(rktest_test_t) tests;
-	size_t num_disabled_tests;
-	void (*setup)(void);
-	void (*teardown)(void);
+	unsigned num_disabled_tests;
+	unsigned fixture_size;
+	void (*setup_test)(void*);
+	void (*teardown_test)(void*);
+	void (*setup_suite)(void*);
+	void (*teardown_suite)(void*);
 } rktest_suite_t;
 
 typedef struct {
@@ -1151,11 +1174,22 @@ static rktest_environment_t setup_test_env(const rktest_config_t* config) {
 			suite = &vec_back(env.test_suites);
 		}
 
+		/* Check if test with fixture */
+		if (test.fixture_size > suite->fixture_size) {
+			suite->fixture_size = test.fixture_size;
+		}
+
 		/* Check if setup/teardown */
 		if (test.setup) {
-			suite->setup = test.setup;
+			if (test.fixture_per_suite)
+				suite->setup_suite = test.setup;
+			else
+				suite->setup_test = test.setup;
 		} else if (test.teardown) {
-			suite->teardown = test.teardown;
+			if (test.fixture_per_suite)
+				suite->teardown_suite = test.teardown;
+			else
+				suite->teardown_test = test.teardown;
 		}
 		/* Else: Add test to suite */
 		else if (test_matches_filter(&test, config->test_filter)) {
@@ -1183,15 +1217,15 @@ static rktest_environment_t setup_test_env(const rktest_config_t* config) {
 	/* Set setup/teardown pointers in tests */
 	vec_foreach(const rktest_suite_t*, suite, env.test_suites) {
 		vec_foreach(rktest_test_t*, test, suite->tests) {
-			test->setup = suite->setup;
-			test->teardown = suite->teardown;
+			test->setup = suite->setup_test;
+			test->teardown = suite->teardown_test;
 		}
 	}
 
 	return env;
 }
 
-static bool run_test(const rktest_test_t* test, const rktest_config_t* config) {
+static bool run_test(const rktest_test_t* test, const rktest_config_t* config, void* fixture) {
 	rktest_log_info("[ RUN      ] ", "%s.%s \n", test->suite_name, test->test_name);
 
 	/* Set test info */
@@ -1200,17 +1234,17 @@ static bool run_test(const rktest_test_t* test, const rktest_config_t* config) {
 
 	/* Run setup if exists */
 	if (test->setup) {
-		test->setup();
+		test->setup(fixture);
 	}
 
 	/* Run test */
 	rktest_timer_t test_timer = rktest_timer_start();
-	test->run();
+	test->run(fixture);
 	rktest_millis_t test_time_ms = rktest_timer_stop(&test_timer);
 
 	/* Run teardown if exists*/
 	if (test->teardown) {
-		test->teardown();
+		test->teardown(fixture);
 	}
 
 	/* Handle test failure */
@@ -1233,13 +1267,21 @@ static bool run_test(const rktest_test_t* test, const rktest_config_t* config) {
 
 static rktest_report_t run_all_tests(rktest_environment_t* env, const rktest_config_t* config) {
 	rktest_report_t report = { 0 };
-
+	void* fixture = NULL;
+	size_t fixture_size = 0;
 	vec_foreach(rktest_suite_t*, suite, env->test_suites) {
 		/* Skip suite if all cases filtered out */
 		if (suite->num_disabled_tests == vec_len(suite->tests)) {
 			continue;
 		}
 
+		if (suite->fixture_size != fixture_size) {
+			fixture_size = suite->fixture_size;
+			fixture = realloc(fixture, fixture_size);
+		}
+		if (suite->setup_suite) {
+			suite->setup_suite(fixture);
+		}
 		const size_t num_filtered_tests = vec_len(suite->tests) - suite->num_disabled_tests;
 		rktest_log_info("[----------] ", "%zu tests from %s\n", num_filtered_tests, suite->name);
 		rktest_timer_t suite_timer = rktest_timer_start();
@@ -1249,9 +1291,14 @@ static rktest_report_t run_all_tests(rktest_environment_t* env, const rktest_con
 				rktest_log_warning("[ DISABLED ] ", "%s.%s\n", test->suite_name, test->test_name);
 				continue;
 			}
+			/* Skip TEST() if any TEST_F() also exist in the suite */
+			if (test->fixture_size != suite->fixture_size) {
+				rktest_log_error("[ ! TEST_F ] ", "%s.%s\n", test->suite_name, test->test_name);
+				continue;
+			}
 
 			/* Run non-disabled test */
-			const bool test_passed = run_test(test, config);
+			const bool test_passed = run_test(test, config, fixture);
 			if (test_passed) {
 				report.num_passed_tests++;
 			} else {
@@ -1264,8 +1311,13 @@ static rktest_report_t run_all_tests(rktest_environment_t* env, const rktest_con
 			printf("(%d ms total)", suite_time_ms);
 		}
 		printf("\n\n");
+
+		if (suite->teardown_suite) {
+			suite->teardown_suite(fixture);
+		}
 	}
 
+	free(fixture);
 	return report;
 }
 
