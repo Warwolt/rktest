@@ -43,120 +43,120 @@ TEST(integer_tests, expect_false_info) {
 TEST(integer_tests, expect_equal) {
 	ASSERT_EQ(int_sum1, 3);
 	ASSERT_EQ(char_sum1, 3);
-	ASSERT_LONG_EQ(long_sum1, 3);
+	ASSERT_EQ(long_sum1, 3);
 
 	EXPECT_EQ(int_sum1, 3);
 	EXPECT_EQ(char_sum1, 3);
-	EXPECT_LONG_EQ(long_sum1, 3);
+	EXPECT_EQ(long_sum1, 3);
 }
 
 TEST(integer_tests, expect_equal_info) {
 	ASSERT_EQ(int_sum2, 7, INFO("int_sum2 = %d", int_sum2));
 	ASSERT_EQ(char_sum2, 7, INFO("char_sum2 = %d", char_sum2));
-	ASSERT_LONG_EQ(long_sum2, 7, INFO("long_sum2 = %ld", long_sum2));
+	ASSERT_EQ(long_sum2, 7, INFO("long_sum2 = %ld", long_sum2));
 
 	EXPECT_EQ(int_sum2, 7, INFO("int_sum2 = %d", int_sum2));
 	EXPECT_EQ(char_sum2, 7, INFO("char_sum2 = %d", char_sum2));
-	EXPECT_LONG_EQ(long_sum2, 7, INFO("long_sum2 = %ld", long_sum2));
+	EXPECT_EQ(long_sum2, 7, INFO("long_sum2 = %ld", long_sum2));
 }
 
 TEST(integer_tests, expect_not_equal) {
 	ASSERT_NE(int_sum1, int_sum2);
 	ASSERT_NE(char_sum1, char_sum2);
-	ASSERT_LONG_NE(long_sum1, long_sum2);
+	ASSERT_NE(long_sum1, long_sum2);
 
 	EXPECT_NE(int_sum1, int_sum2);
 	EXPECT_NE(char_sum1, char_sum2);
-	EXPECT_LONG_NE(long_sum1, long_sum2);
+	EXPECT_NE(long_sum1, long_sum2);
 }
 
 TEST(integer_tests, expect_not_equal_info) {
 	ASSERT_NE(int_sum1, int_sum2);
 	ASSERT_NE(char_sum1, char_sum2);
-	ASSERT_LONG_NE(long_sum1, long_sum2);
+	ASSERT_NE(long_sum1, long_sum2);
 
 	EXPECT_NE(int_sum1, int_sum2);
 	EXPECT_NE(char_sum1, char_sum2);
-	EXPECT_LONG_NE(long_sum1, long_sum2);
+	EXPECT_NE(long_sum1, long_sum2);
 }
 
 /* Comparison checks */
 TEST(integer_tests, expect_less_than) {
 	ASSERT_LT(int_sum1, int_sum2);
 	ASSERT_LT(char_sum1, char_sum2);
-	ASSERT_LONG_LT(long_sum1, long_sum2);
+	ASSERT_LT(long_sum1, long_sum2);
 
 	EXPECT_LT(int_sum1, int_sum2);
 	EXPECT_LT(char_sum1, char_sum2);
-	EXPECT_LONG_LT(long_sum1, long_sum2);
+	EXPECT_LT(long_sum1, long_sum2);
 }
 
 TEST(integer_tests, expect_less_than_info) {
 	ASSERT_LT(int_sum1, int_sum2, INFO("int_sum2 = %d", int_sum2));
 	ASSERT_LT(char_sum1, char_sum2, INFO("char_sum2 = %d", char_sum2));
-	ASSERT_LONG_LT(long_sum1, long_sum2, INFO("long_sum2 = %ld", long_sum2));
+	ASSERT_LT(long_sum1, long_sum2, INFO("long_sum2 = %ld", long_sum2));
 
 	EXPECT_LT(int_sum1, int_sum2, INFO("int_sum2 = %d", int_sum2));
 	EXPECT_LT(char_sum1, char_sum2, INFO("char_sum2 = %d", char_sum2));
-	EXPECT_LONG_LT(long_sum1, long_sum2, INFO("long_sum2 = %ld", long_sum2));
+	EXPECT_LT(long_sum1, long_sum2, INFO("long_sum2 = %ld", long_sum2));
 }
 
 TEST(integer_tests, expect_less_than_equal) {
 	ASSERT_LE(int_sum1, int_sum2);
 	ASSERT_LE(char_sum1, char_sum2);
-	ASSERT_LONG_LE(long_sum1, long_sum2);
+	ASSERT_LE(long_sum1, long_sum2);
 
 	EXPECT_LE(int_sum1, int_sum2);
 	EXPECT_LE(char_sum1, char_sum2);
-	EXPECT_LONG_LE(long_sum1, long_sum2);
+	EXPECT_LE(long_sum1, long_sum2);
 }
 
 TEST(integer_tests, expect_less_than_equal_info) {
 	ASSERT_LE(int_sum1, int_sum2, INFO("int_sum2 = %d", int_sum2));
 	ASSERT_LE(char_sum1, char_sum2, INFO("char_sum2 = %d", char_sum2));
-	ASSERT_LONG_LE(long_sum1, long_sum2, INFO("long_sum2 = %ld", long_sum2));
+	ASSERT_LE(long_sum1, long_sum2, INFO("long_sum2 = %ld", long_sum2));
 
 	EXPECT_LE(int_sum1, int_sum2, INFO("int_sum2 = %d", int_sum2));
 	EXPECT_LE(char_sum1, char_sum2, INFO("char_sum2 = %d", char_sum2));
-	EXPECT_LONG_LE(long_sum1, long_sum2, INFO("long_sum2 = %ld", long_sum2));
+	EXPECT_LE(long_sum1, long_sum2, INFO("long_sum2 = %ld", long_sum2));
 }
 
 TEST(integer_tests, expect_greater_than) {
 	ASSERT_GT(int_sum2, int_sum1);
 	ASSERT_GT(char_sum2, char_sum1);
-	ASSERT_LONG_GT(long_sum2, long_sum1);
+	ASSERT_GT(long_sum2, long_sum1);
 
 	EXPECT_GT(int_sum2, int_sum1);
 	EXPECT_GT(char_sum2, char_sum1);
-	EXPECT_LONG_GT(long_sum2, long_sum1);
+	EXPECT_GT(long_sum2, long_sum1);
 }
 
 TEST(integer_tests, expect_greater_than_info) {
 	ASSERT_GT(int_sum2, int_sum1, INFO("int_sum2 = %d", int_sum2));
 	ASSERT_GT(char_sum2, char_sum1, INFO("char_sum2 = %d", char_sum2));
-	ASSERT_LONG_GT(long_sum2, long_sum1, INFO("long_sum2 = %ld", long_sum2));
+	ASSERT_GT(long_sum2, long_sum1, INFO("long_sum2 = %ld", long_sum2));
 
 	EXPECT_GT(int_sum2, int_sum1, INFO("int_sum2 = %d", int_sum2));
 	EXPECT_GT(char_sum2, char_sum1, INFO("char_sum2 = %d", char_sum2));
-	EXPECT_LONG_GT(long_sum2, long_sum1, INFO("long_sum2 = %ld", long_sum2));
+	EXPECT_GT(long_sum2, long_sum1, INFO("long_sum2 = %ld", long_sum2));
 }
 
 TEST(integer_tests, expect_greater_than_equal) {
 	ASSERT_GE(int_sum2, int_sum1);
 	ASSERT_GE(char_sum2, char_sum1);
-	ASSERT_LONG_GE(long_sum2, long_sum1);
+	ASSERT_GE(long_sum2, long_sum1);
 
 	EXPECT_GE(int_sum2, int_sum1);
 	EXPECT_GE(char_sum2, char_sum1);
-	EXPECT_LONG_GE(long_sum2, long_sum1);
+	EXPECT_GE(long_sum2, long_sum1);
 }
 
 TEST(integer_tests, expect_greater_than_equal_info) {
 	ASSERT_GE(int_sum2, int_sum1, INFO("int_sum2 = %d", int_sum2));
 	ASSERT_GE(char_sum2, char_sum1, INFO("char_sum2 = %d", char_sum2));
-	ASSERT_LONG_GE(long_sum2, long_sum1, INFO("long_sum2 = %ld", long_sum2));
+	ASSERT_GE(long_sum2, long_sum1, INFO("long_sum2 = %ld", long_sum2));
 
 	EXPECT_GE(int_sum2, int_sum1, INFO("int_sum2 = %d", int_sum2));
 	EXPECT_GE(char_sum2, char_sum1, INFO("char_sum2 = %d", char_sum2));
-	EXPECT_LONG_GE(long_sum2, long_sum1, INFO("long_sum2 = %ld", long_sum2));
+	EXPECT_GE(long_sum2, long_sum1, INFO("long_sum2 = %ld", long_sum2));
 }

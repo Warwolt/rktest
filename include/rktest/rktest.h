@@ -84,7 +84,7 @@
 //   | EXPECT_TRUE(actual)  | `actual` equals `true`  |
 //   | EXPECT_FALSE(actual) | `actual` equals `false` |
 //
-//   Integer assertions:
+//   Integer (long long) assertions:
 //   | Macro name                  | Assertion              |
 //   | --------------------------- | ---------------------- |
 //   | EXPECT_EQ(actual, expected) | `actual` == `expected` |
@@ -93,16 +93,6 @@
 //   | EXPECT_LE(actual, expected) | `actual `<= `expected` |
 //   | EXPECT_GT(actual, expected) | `actual `> `expected`  |
 //   | EXPECT_GE(actual, expected) | `actual `>= `expected` |
-//
-//   Long assertions:
-//   | Macro name                       | Assertion              |
-//   | -------------------------------- | ---------------------- |
-//   | EXPECT_LONG_EQ(actual, expected) | `actual` == `expected` |
-//   | EXPECT_LONG_NE(actual, expected) | `actual` != `expected` |
-//   | EXPECT_LONG_LT(actual, expected) | `actual` < `expected`  |
-//   | EXPECT_LONG_LE(actual, expected) | `actual `<= `expected` |
-//   | EXPECT_LONG_GT(actual, expected) | `actual `> `expected`  |
-//   | EXPECT_LONG_GE(actual, expected) | `actual `>= `expected` |
 //
 //   Pointer assertions:
 //   | Macro name                      | Assertion              |
@@ -227,35 +217,20 @@ int rktest_main(int argc, const char* argv[]);
 #define ASSERT_TRUE(...) RKTEST_CHECK_BOOL(RKTEST_CHECK_ASSERT, true, __VA_ARGS__)
 #define ASSERT_FALSE(...) RKTEST_CHECK_BOOL(RKTEST_CHECK_ASSERT, false, __VA_ARGS__)
 
-/* Integer checks */
-#define EXPECT_EQ(lhs, ...) RKTEST_CHECK_EQ(RKTEST_CHECK_EXPECT,      int, "%d", lhs, __VA_ARGS__)
-#define EXPECT_NE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, !=, int, "%d", lhs, __VA_ARGS__)
-#define EXPECT_LT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, < , int, "%d", lhs, __VA_ARGS__)
-#define EXPECT_LE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, <=, int, "%d", lhs, __VA_ARGS__)
-#define EXPECT_GT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, > , int, "%d", lhs, __VA_ARGS__)
-#define EXPECT_GE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, >=, int, "%d", lhs, __VA_ARGS__)
+/* Integer (long long) checks */
+#define EXPECT_EQ(lhs, ...) RKTEST_CHECK_EQ(RKTEST_CHECK_EXPECT,      long long, "%lld", lhs, __VA_ARGS__)
+#define EXPECT_NE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, !=, long long, "%lld", lhs, __VA_ARGS__)
+#define EXPECT_LT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, < , long long, "%lld", lhs, __VA_ARGS__)
+#define EXPECT_LE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, <=, long long, "%lld", lhs, __VA_ARGS__)
+#define EXPECT_GT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, > , long long, "%lld", lhs, __VA_ARGS__)
+#define EXPECT_GE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, >=, long long, "%lld", lhs, __VA_ARGS__)
 
-#define ASSERT_EQ(lhs, ...) RKTEST_CHECK_EQ(RKTEST_CHECK_ASSERT,      int, "%d", lhs, __VA_ARGS__)
-#define ASSERT_NE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, !=, int, "%d", lhs, __VA_ARGS__)
-#define ASSERT_LT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, < , int, "%d", lhs, __VA_ARGS__)
-#define ASSERT_LE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, <=, int, "%d", lhs, __VA_ARGS__)
-#define ASSERT_GT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, > , int, "%d", lhs, __VA_ARGS__)
-#define ASSERT_GE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, >=, int, "%d", lhs, __VA_ARGS__)
-
-/* Long checks */
-#define EXPECT_LONG_EQ(lhs, ...) RKTEST_CHECK_EQ(RKTEST_CHECK_EXPECT,      long, "%ld", lhs, __VA_ARGS__)
-#define EXPECT_LONG_NE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, !=, long, "%ld", lhs, __VA_ARGS__)
-#define EXPECT_LONG_LT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, < , long, "%ld", lhs, __VA_ARGS__)
-#define EXPECT_LONG_LE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, <=, long, "%ld", lhs, __VA_ARGS__)
-#define EXPECT_LONG_GT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, > , long, "%ld", lhs, __VA_ARGS__)
-#define EXPECT_LONG_GE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, >=, long, "%ld", lhs, __VA_ARGS__)
-
-#define ASSERT_LONG_EQ(lhs, ...) RKTEST_CHECK_EQ(RKTEST_CHECK_ASSERT,      long, "%ld", lhs, __VA_ARGS__)
-#define ASSERT_LONG_NE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, !=, long, "%ld", lhs, __VA_ARGS__)
-#define ASSERT_LONG_LT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, < , long, "%ld", lhs, __VA_ARGS__)
-#define ASSERT_LONG_LE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, <=, long, "%ld", lhs, __VA_ARGS__)
-#define ASSERT_LONG_GT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, > , long, "%ld", lhs, __VA_ARGS__)
-#define ASSERT_LONG_GE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, >=, long, "%ld", lhs, __VA_ARGS__)
+#define ASSERT_EQ(lhs, ...) RKTEST_CHECK_EQ(RKTEST_CHECK_ASSERT,      long long, "%lld", lhs, __VA_ARGS__)
+#define ASSERT_NE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, !=, long long, "%lld", lhs, __VA_ARGS__)
+#define ASSERT_LT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, < , long long, "%lld", lhs, __VA_ARGS__)
+#define ASSERT_LE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, <=, long long, "%lld", lhs, __VA_ARGS__)
+#define ASSERT_GT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, > , long long, "%lld", lhs, __VA_ARGS__)
+#define ASSERT_GE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, >=, long long, "%lld", lhs, __VA_ARGS__)
 
 /* Pointer assertions */
 #define EXPECT_PTR_EQ(lhs, ...) RKTEST_CHECK_EQ(RKTEST_CHECK_EXPECT,      void*, "%p", lhs, __VA_ARGS__)
