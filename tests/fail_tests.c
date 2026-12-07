@@ -3,20 +3,20 @@
 #ifdef RKTEST_FAILING_TESTS
 
 TEST(fail_tests, fail_test) {
-	FAIL();
+	FAIL("");
 }
 
 TEST(fail_tests, fail_info_test) {
-	FAIL_INFO("Hello world\n");
+	FAIL("Hello world");
 }
 
 TEST(fail_tests, add_failiure_test) {
-	ADD_FAILURE();
+	ADD_FAILURE("");
 	EXPECT_EQ(2 + 2, 5); // this should run and fail
 }
 
 TEST(fail_tests, add_failiure_info_test) {
-	ADD_FAILURE_INFO("Hello world\n");
+	ADD_FAILURE("Hello world");
 	EXPECT_EQ(2 + 2, 5); // this should run and fail
 }
 

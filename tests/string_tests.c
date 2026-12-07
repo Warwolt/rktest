@@ -14,8 +14,8 @@ TEST(string_tests, strings_equal) {
 }
 
 TEST(string_tests, strings_equal_info) {
-	ASSERT_STREQ_INFO(str2, "world", "str2 = %s\n", str2);
-	EXPECT_STREQ_INFO(str2, "world", "str2 = %s\n", str2);
+	ASSERT_STREQ(str2, "world", INFO("str2 = %s", str2));
+	EXPECT_STREQ(str2, "world", INFO("str2 = %s", str2));
 }
 
 TEST(string_tests, strings_not_equal) {
@@ -24,8 +24,8 @@ TEST(string_tests, strings_not_equal) {
 }
 
 TEST(string_tests, strings_not_equal_info) {
-	ASSERT_STRNE_INFO(str2, "world123", "str2 = %s\n", str2);
-	EXPECT_STRNE_INFO(str2, "world123", "str2 = %s\n", str2);
+	ASSERT_STRNE(str2, "world123", INFO("str2 = %s", str2));
+	EXPECT_STRNE(str2, "world123", INFO("str2 = %s", str2));
 }
 
 TEST(string_tests, strings_case_equal) {
@@ -34,8 +34,8 @@ TEST(string_tests, strings_case_equal) {
 }
 
 TEST(string_tests, strings_case_equal_info) {
-	ASSERT_CASE_STREQ_INFO(str2, "World", "str2 = %s\n", str2);
-	EXPECT_CASE_STREQ_INFO(str2, "world", "str2 = %s\n", str2);
+	ASSERT_CASE_STREQ(str2, "World", INFO("str2 = %s", str2));
+	EXPECT_CASE_STREQ(str2, "world", INFO("str2 = %s", str2));
 }
 
 TEST(string_tests, strings_case_not_equal) {
@@ -44,6 +44,6 @@ TEST(string_tests, strings_case_not_equal) {
 }
 
 TEST(string_tests, strings_case_not_equal_info) {
-	ASSERT_CASE_STRNE_INFO(str2, "World123", "str2 = %s\n", str2);
-	EXPECT_CASE_STRNE_INFO(str2, "world123", "str2 = %s\n", str2);
+	ASSERT_CASE_STRNE(str2, "World123", INFO("str2 = %s", str2));
+	EXPECT_CASE_STRNE(str2, "world123", INFO("str2 = %s", str2));
 }
