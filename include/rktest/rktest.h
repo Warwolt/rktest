@@ -1015,7 +1015,7 @@ static rktest_config_t parse_args(int argc, const char* argv[]) {
 	config.color_mode = RKTEST_COLOR_MODE_AUTO;
 	config.print_timestamps_enabled = true;
 	config.repeat = 1;
-	config.shuffle_seed = (unsigned)(tmp_time_ms % 100000); // shuffle by default.
+	config.shuffle_seed = 0; // (unsigned)(tmp_time_ms % 100000); // shuffle by default.
 
 	for (int i = 1; i < argc; i++) {
 		const char* arg = argv[i];
