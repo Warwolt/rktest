@@ -380,7 +380,7 @@ typedef struct {
 } rktest_test_t;
 
 #define RKTEST_IMPL_TEST(SUITE, NAME, FIXTURE_SIZE) \
-	struct SUITE; \
+	struct SUITE; __pragma(warning(suppress: 4100)); \
 	void SUITE##_##NAME##_impl(struct SUITE *); \
 	const rktest_test_t SUITE##_##NAME##_data = { \
 		.suite_name = #SUITE, \
@@ -394,7 +394,7 @@ typedef struct {
 	void SUITE##_##NAME##_impl(struct SUITE RKTEST_UNUSED *self)
 
 #define RKTEST_IMPL_SETUPTEARDOWN(SUITE, UpDown, TestOrSuite) \
-	struct SUITE; \
+	struct SUITE; __pragma(warning(suppress: 4100)); \
 	void SUITE##_##UpDown##TestOrSuite(struct SUITE *); \
 	const rktest_test_t SUITE##_##UpDown##TestOrSuite##_data = { \
 		.suite_name = #SUITE, \
