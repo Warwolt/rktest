@@ -356,7 +356,7 @@ int rktest_main(int argc, const char* argv[]);
 #endif
 
 #if defined(_MSC_VER)
-#define ADD_TO_MEMORY_SECTION_END __pragma(data_seg(pop));
+#define ADD_TO_MEMORY_SECTION_END __pragma(data_seg(pop)); __pragma(warning(suppress: 4100));
 #else
 #define ADD_TO_MEMORY_SECTION_END
 #endif
@@ -380,7 +380,7 @@ typedef struct {
 } rktest_test_t;
 
 #define RKTEST_IMPL_TEST(SUITE, NAME, FIXTURE_SIZE) \
-	struct SUITE; __pragma(warning(suppress: 4100)); \
+	struct SUITE; \
 	void SUITE##_##NAME##_impl(struct SUITE *); \
 	const rktest_test_t SUITE##_##NAME##_data = { \
 		.suite_name = #SUITE, \
@@ -394,7 +394,7 @@ typedef struct {
 	void SUITE##_##NAME##_impl(struct SUITE RKTEST_UNUSED *self)
 
 #define RKTEST_IMPL_SETUPTEARDOWN(SUITE, UpDown, TestOrSuite) \
-	struct SUITE; __pragma(warning(suppress: 4100)); \
+	struct SUITE; \
 	void SUITE##_##UpDown##TestOrSuite(struct SUITE *); \
 	const rktest_test_t SUITE##_##UpDown##TestOrSuite##_data = { \
 		.suite_name = #SUITE, \
