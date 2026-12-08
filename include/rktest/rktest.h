@@ -990,6 +990,7 @@ static void print_usage(void) {
 	printf("    Run only the tests that matches the globbing pattern. * matches against\n");
 	printf("    any number of characters, and ? matches any single character.\n");
 	printf("\n");
+#if 0
 	printf("  --rktest_repeat=COUNT\n");
 	printf("    Run each test suite COUNT times. Default is 1.\n");
 	printf("\n");
@@ -999,6 +1000,7 @@ static void print_usage(void) {
 	printf("  --rktest_shuffle=0\n");
 	printf("    Disable default shuffle of suites and tests.\n");
 	printf("\n");
+#endif
 	printf("  --rktest_print_time=0\n");
 	printf("    Disable printing out the elapsed time for test cases and test suites.\n");
 	printf("\n");
