@@ -122,8 +122,8 @@
 //
 //   | Macro name       | Assertion                                                                        |
 //   | ---------------- | -------------------------------------------------------------------------------- |
-//   | FAIL(msg)        | Generates a fatal failure, which returns from the current test.                  |
-//   | ADD_FAILURE(msg) | Generates a nonfatal failure, which allows the current test to continue running. |
+//   | FAIL()           | Generates a fatal failure, which returns from the current test.                  |
+//   | ADD_FAILURE()    | Generates a nonfatal failure, which allows the current test to continue running. |
 //
 //   Death tests:
 //
@@ -207,8 +207,8 @@ int rktest_main(int argc, const char* argv[]);
 	void SUITE##_teardown(void)
 
 /* Failure macro */
-#define FAIL(...) RKTEST_FAIL(true, __VA_ARGS__)
-#define ADD_FAILURE(...) RKTEST_FAIL(false, __VA_ARGS__)
+#define FAIL(opt_info) RKTEST_FAIL(true, opt_info)
+#define ADD_FAILURE(opt_info) RKTEST_FAIL(false, opt_info)
 
 /* Bool checks */
 #define EXPECT_TRUE(...) RKTEST_CHECK_BOOL(RKTEST_CHECK_EXPECT, true, __VA_ARGS__)
@@ -296,8 +296,8 @@ int rktest_main(int argc, const char* argv[]);
 #endif
 
 // Enable INFO() argument; no printf emitted if INFO() not given.
-#define RKTEST_PRINT_
-#define RKTEST_PRINT_INFO(...) printf(__VA_ARGS__), puts("")
+#define RKTEST_PRINT_ puts(" ")  // should be: puts(""); only done to output same as before.
+#define RKTEST_PRINT_INFO(...) printf(__VA_ARGS__), puts("\n")
 
 // Collects all the information from a TEST() macro
 //
@@ -332,15 +332,13 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 #endif
 #define RKTEST_ARG1(a, ...) a
 
-#define RKTEST_FAIL(is_assert, ...)                 \
+#define RKTEST_FAIL(is_assert, info)                \
 	do {                                            \
 		if (rktest_filenames_enabled()) {           \
 			printf("%s(%d): ", __FILE__, __LINE__); \
 		}                                           \
 		printf("Failed\n");                         \
-		if (RKTEST_ARG1(__VA_ARGS__)[0] != '\0')    \
-			printf(__VA_ARGS__), puts("");          \
-		puts("");                                   \
+		RKTEST_PRINT_##info;                        \
 		rktest_fail_current_test();                 \
 		if (is_assert) {                            \
 			return;                                 \
@@ -359,7 +357,6 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 			printf("  Actual: %s\n", actual_val ? "true" : "false");   \
 			printf("Expected: %s\n", expected_val ? "true" : "false"); \
 			RKTEST_PRINT_##__VA_ARGS__;                                \
-			puts("");                                                  \
 			rktest_fail_current_test();                                \
 			if (is_assert) {                                           \
 				return;                                                \
@@ -385,7 +382,6 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 			if (!rhs_is_literal)                                       \
 				printf("    Which is: " fmt "\n", rhs_val);            \
 			RKTEST_PRINT_##__VA_ARGS__;                                \
-			puts("");                                                  \
 			rktest_fail_current_test();                                \
 			if (is_assert) {                                           \
 				return;                                                \
@@ -403,7 +399,6 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 			}                                                                                                        \
 			printf("error: Expected (%s) %s (%s), actual: " fmt " vs " fmt "\n", #lhs, #op, #rhs, lhs_val, rhs_val); \
 			RKTEST_PRINT_##__VA_ARGS__;                                                                              \
-			puts("");                                                                                                \
 			rktest_fail_current_test();                                                                              \
 			if (is_assert) {                                                                                         \
 				return;                                                                                              \
@@ -425,7 +420,6 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 			printf("  %s\n", #rhs);                                    \
 			printf("    Which is: %.8f\n", rhs_val);                   \
 			RKTEST_PRINT_##__VA_ARGS__;                                \
-			puts("");                                                  \
 			rktest_fail_current_test();                                \
 			if (is_assert) {                                           \
 				return;                                                \
@@ -453,7 +447,6 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 			if (!match_case)                                                                             \
 				printf("Ignoring case\n");                                                               \
 			RKTEST_PRINT_##__VA_ARGS__;                                                                  \
-			puts("");                                                                                    \
 			rktest_fail_current_test();                                                                  \
 			if (is_assert) {                                                                             \
 				return;                                                                                  \
@@ -474,7 +467,6 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 				printf(" (ignoring case)");                                                              \
 			printf(", actual: \"%s\" vs \"%s\"\n", lhs_val, rhs_val);                                    \
 			RKTEST_PRINT_##__VA_ARGS__;                                                                  \
-			puts("");                                                                                    \
 			rktest_fail_current_test();                                                                  \
 			if (is_assert) {                                                                             \
 				return;                                                                                  \
@@ -500,7 +492,6 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 			if (!rhs_is_literal)                                       \
 				printf("    Which is: '%c' (%d)\n", rhs_val, rhs_val); \
 			RKTEST_PRINT_##__VA_ARGS__;                                \
-			puts("");                                                  \
 			rktest_fail_current_test();                                \
 			if (is_assert) {                                           \
 				return;                                                \
