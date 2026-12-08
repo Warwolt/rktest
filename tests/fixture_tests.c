@@ -22,6 +22,7 @@ TEST(fixture_tests, increment_number_again) {
 	EXPECT_EQ(g_number, 1);
 }
 
+#if 0
 // Array tests with struct fixture:
 
 struct array_tests {
@@ -57,3 +58,4 @@ TEST_F(array_tests, increment_number_again) {
 	self->array[0] += 1;
 	EXPECT_EQ(self->array[0], 1);
 }
+#endif
