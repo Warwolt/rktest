@@ -1010,7 +1010,7 @@ static void print_usage(void) {
 
 static rktest_config_t parse_args(int argc, const char* argv[]) {
 	rktest_config_t config = (rktest_config_t) { 0 };
-	rktest_timer_t tmp_timer = { 0 };
+	//rktest_timer_t tmp_timer = { 0 };
 	//rktest_usec_t tmp_time_ms = rktest_timer_stop(&tmp_timer);
 	config.color_mode = RKTEST_COLOR_MODE_AUTO;
 	config.print_timestamps_enabled = true;
