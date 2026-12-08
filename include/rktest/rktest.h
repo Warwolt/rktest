@@ -156,6 +156,15 @@
 //        Run only the tests that matches the globbing pattern. * matches against
 //        any number of characters, and ? matches any single character.
 //
+//      --rktest_repeat=COUNT
+//        Repeat each test suite COUNT times.
+//
+//      --rktest_random_seed=SEED
+//        Enable shuffle of suites and tests with the given seed.
+//
+//      --rktest_shuffle=0
+//        Disable default shuffle of suites and tests.
+//
 //      --rktest_print_time=0
 //        Disable printing out the elapsed time for test cases and test suites.
 //
@@ -603,31 +612,31 @@ const char* rktest_current_test_name(void);
 #define RKTEST_COLOR_RESET (rktest_colors_enabled() ? "\033[0m" : "")
 
 #define rktest_printf_green(...)      \
-	printf("%s", RKTEST_COLOR_GREEN); \
-	printf(__VA_ARGS__);              \
+	printf("%s", RKTEST_COLOR_GREEN), \
+	printf(__VA_ARGS__),              \
 	printf("%s", RKTEST_COLOR_RESET)
 
 #define rktest_printf_red(...)      \
-	printf("%s", RKTEST_COLOR_RED); \
-	printf(__VA_ARGS__);            \
+	printf("%s", RKTEST_COLOR_RED), \
+	printf(__VA_ARGS__),            \
 	printf("%s", RKTEST_COLOR_RESET)
 
 #define rktest_printf_yellow(...)      \
-	printf("%s", RKTEST_COLOR_YELLOW); \
-	printf(__VA_ARGS__);               \
+	printf("%s", RKTEST_COLOR_YELLOW), \
+	printf(__VA_ARGS__),               \
 	printf("%s", RKTEST_COLOR_RESET)
 
 #define rktest_log_info(prefix_str, ...) \
-	rktest_printf_green(prefix_str);     \
-	printf(__VA_ARGS__);
+	rktest_printf_green(prefix_str),     \
+	printf(__VA_ARGS__)
 
 #define rktest_log_warning(prefix_str, ...) \
-	rktest_printf_yellow(prefix_str);       \
-	printf(__VA_ARGS__);
+	rktest_printf_yellow(prefix_str),       \
+	printf(__VA_ARGS__)
 
 #define rktest_log_error(prefix_str, ...) \
-	rktest_printf_red(prefix_str);        \
-	printf(__VA_ARGS__);
+	rktest_printf_red(prefix_str),        \
+	printf(__VA_ARGS__)
 
 /* RK Test implementation --------------------------------------------------- */
 #ifdef DEFINE_RKTEST_IMPLEMENTATION
@@ -681,6 +690,14 @@ typedef struct {
 #define vec_header(t) ((rk_vector_header_t*)(t) - 1)
 #define vec_grow(vec, b, c) ((vec) = vec_growf((vec), sizeof *(vec), (b), (c)))
 
+#define vec_shuffle(vec) do { \
+	typedef struct { unsigned char d[sizeof *(vec)]; } _elmtype; \
+	_elmtype* _vec = (_elmtype *)(vec); \
+	for (int _i = (int)vec_len(_vec) - 1; _i > 0; --_i) { \
+		int _j = rand() % (_i + 1); \
+		_elmtype _t = _vec[_i]; _vec[_i] = _vec[_j]; _vec[_j] = _t; \
+	} \
+} while (0)
 static void* vec_growf(void* vec, size_t elem_size, size_t addlen, size_t min_cap) {
 	void* new_vec;
 	size_t min_len = vec_len(vec) + addlen;
@@ -709,11 +726,10 @@ static void* vec_growf(void* vec, size_t elem_size, size_t addlen, size_t min_ca
 }
 
 /* ------------------------- Timer implementation -------------------------- */
-typedef int rktest_millis_t;
+typedef long long rktest_usec_t;
 
 #if defined(_WIN32)
 typedef struct {
-	double pc_freq;
 	__int64 start;
 } rktest_timer_t;
 #elif defined(__MACH__)
@@ -732,15 +748,9 @@ typedef struct {
 #if defined(_WIN32)
 rktest_timer_t rktest_timer_start(void) {
 	rktest_timer_t timer;
-
 	LARGE_INTEGER li;
-	QueryPerformanceFrequency(&li);
-
-	timer.pc_freq = (double)(li.QuadPart) / 1000.0;
-
 	QueryPerformanceCounter(&li);
 	timer.start = li.QuadPart;
-
 	return timer;
 }
 #elif defined(__MACH__)
@@ -759,24 +769,24 @@ rktest_timer_t rktest_timer_start(void) {
 #endif
 
 #if defined(_WIN32)
-rktest_millis_t rktest_timer_stop(rktest_timer_t* timer) {
+rktest_usec_t rktest_timer_stop(rktest_timer_t* timer) {
 	LARGE_INTEGER li;
 	QueryPerformanceCounter(&li);
-	const int ms = (int)round((li.QuadPart - timer->start) / timer->pc_freq);
+	const rktest_usec_t ms = (rktest_usec_t)((li.QuadPart - timer->start) / 10);
 	return ms;
 }
 #elif defined(__MACH__)
-rktest_millis_t rktest_timer_stop(rktest_timer_t* timer) {
+rktest_usec_t rktest_timer_stop(rktest_timer_t* timer) {
 	timer->end = mach_absolute_time();
-	rktest_millis_t ms = (rktest_millis_t)((timer->end - timer->start) * timer->timebase_info.numer / timer->timebase_info.denom / 1000000);
+	rktest_usec_t ms = (rktest_usec_t)((timer->end - timer->start) * timer->timebase_info.numer / timer->timebase_info.denom / 1000);
 	return ms;
 }
 #else
-rktest_millis_t rktest_timer_stop(rktest_timer_t* timer) {
+rktest_usec_t rktest_timer_stop(rktest_timer_t* timer) {
 	clock_gettime(CLOCK_REALTIME, &timer->end);
-	rktest_millis_t ms = 0;
-	ms += (rktest_millis_t)((timer->end.tv_sec - timer->start.tv_sec) * 1000.0); // seconds
-	ms += (rktest_millis_t)((timer->end.tv_nsec - timer->start.tv_nsec) / 1000000.0); // milliseconds
+	rktest_usec_t ms = 0;
+	ms += (rktest_usec_t)((timer->end.tv_sec - timer->start.tv_sec) * 1000000); // seconds
+	ms += (rktest_usec_t)((timer->end.tv_nsec - timer->start.tv_nsec) / 1000); // microseconds
 	return ms;
 }
 #endif
@@ -801,6 +811,8 @@ typedef struct {
 	rktest_color_mode_t color_mode;
 	char test_filter[RKTEST_MAX_FILTER_LENGTH];
 	bool print_timestamps_enabled;
+	unsigned repeat;
+	unsigned shuffle_seed;
 } rktest_config_t;
 
 typedef struct {
@@ -978,6 +990,15 @@ static void print_usage(void) {
 	printf("    Run only the tests that matches the globbing pattern. * matches against\n");
 	printf("    any number of characters, and ? matches any single character.\n");
 	printf("\n");
+	printf("  --rktest_repeat=COUNT\n");
+	printf("    Run each test suite COUNT times. Default is 1.\n");
+	printf("\n");
+	printf("  --rktest_random_seed=SEED\n");
+	printf("    Enable shuffle of suites and tests with the given seed.\n");
+	printf("\n");
+	printf("  --rktest_shuffle=0\n");
+	printf("    Disable default shuffle of suites and tests.\n");
+	printf("\n");
 	printf("  --rktest_print_time=0\n");
 	printf("    Disable printing out the elapsed time for test cases and test suites.\n");
 	printf("\n");
@@ -987,8 +1008,12 @@ static void print_usage(void) {
 
 static rktest_config_t parse_args(int argc, const char* argv[]) {
 	rktest_config_t config = (rktest_config_t) { 0 };
+	rktest_timer_t tmp_timer = { 0 };
+	rktest_usec_t tmp_time_ms = rktest_timer_stop(&tmp_timer);
 	config.color_mode = RKTEST_COLOR_MODE_AUTO;
 	config.print_timestamps_enabled = true;
+	config.repeat = 1;
+	config.shuffle_seed = (unsigned)(tmp_time_ms % 100000); // shuffle by default.
 
 	for (int i = 1; i < argc; i++) {
 		const char* arg = argv[i];
@@ -1020,6 +1045,20 @@ static rktest_config_t parse_args(int argc, const char* argv[]) {
 				exit(1);
 			}
 			strncpy(config.test_filter, filter_pattern, RKTEST_MAX_FILTER_LENGTH - 1);
+		}
+
+		else if (strcmp(arg, "--rktest_shuffle") == 0 || strcmp(arg, "--rktest_random_seed=0") == 0) {
+			// keep time based random
+		}
+		else if (strcmp(arg, "--rktest_shuffle=0") == 0) {
+			config.shuffle_seed = 0; // disable shuffle
+		}
+		else if (string_starts_with(arg, "--rktest_random_seed=")) {
+			config.shuffle_seed = (unsigned)atoi(arg + strlen("--rktest_random_seed="));
+		}
+
+		else if (string_starts_with(arg, "--rktest_repeat=")) {
+			config.repeat = (unsigned)atoi(arg + strlen("--rktest_repeat="));
 		}
 
 		else if (string_starts_with(arg, "--rktest_print_time=")) {
@@ -1206,7 +1245,7 @@ static bool run_test(const rktest_test_t* test, const rktest_config_t* config) {
 	/* Run test */
 	rktest_timer_t test_timer = rktest_timer_start();
 	test->run();
-	rktest_millis_t test_time_ms = rktest_timer_stop(&test_timer);
+	rktest_usec_t test_time_ms = rktest_timer_stop(&test_timer);
 
 	/* Run teardown if exists*/
 	if (test->teardown) {
@@ -1224,7 +1263,7 @@ static bool run_test(const rktest_test_t* test, const rktest_config_t* config) {
 	}
 	printf("%s.%s ", test->suite_name, test->test_name);
 	if (config->print_timestamps_enabled) {
-		printf("(%d ms)", test_time_ms);
+		printf("(%lld ms)", test_time_ms);
 	}
 	printf("\n");
 
@@ -1242,6 +1281,10 @@ static rktest_report_t run_all_tests(rktest_environment_t* env, const rktest_con
 
 		const size_t num_filtered_tests = vec_len(suite->tests) - suite->num_disabled_tests;
 		rktest_log_info("[----------] ", "%zu tests from %s\n", num_filtered_tests, suite->name);
+
+		if (config->shuffle_seed != 0) {
+			vec_shuffle(suite->tests);
+		}
 		rktest_timer_t suite_timer = rktest_timer_start();
 		vec_foreach(const rktest_test_t*, test, suite->tests) {
 			/* Check if test is disabled, skip it*/
@@ -1258,10 +1301,10 @@ static rktest_report_t run_all_tests(rktest_environment_t* env, const rktest_con
 				vec_push(report.failed_tests, *test);
 			}
 		}
-		rktest_millis_t suite_time_ms = rktest_timer_stop(&suite_timer);
+		rktest_usec_t suite_time_ms = rktest_timer_stop(&suite_timer);
 		rktest_log_info("[----------] ", "%zu tests from %s ", num_filtered_tests, suite->name);
 		if (config->print_timestamps_enabled) {
-			printf("(%d ms total)", suite_time_ms);
+			printf("(%lld ms total)", (suite_time_ms + 500) / 1000;
 		}
 		printf("\n\n");
 	}
@@ -1292,38 +1335,50 @@ static void free_test_env(rktest_environment_t* env) {
 int rktest_main(int argc, const char* argv[]) {
 	rktest_config_t config = initialize(argc, argv);
 	rktest_environment_t env = setup_test_env(&config);
+	bool tests_failed = false;
 
-	if (*config.test_filter) {
-		rktest_printf_yellow("Note: Test filter = %s\n", config.test_filter);
-	}
-	rktest_log_info("[==========] ", "Running %zu tests from %zu test suites.\n", env.total_num_filtered_tests, env.total_num_filtered_suites);
-	rktest_log_info("[----------] ", "Global test environment set-up.\n");
-
-	rktest_timer_t total_time_timer = rktest_timer_start();
-	rktest_report_t report = run_all_tests(&env, &config);
-	rktest_millis_t total_time_ms = rktest_timer_stop(&total_time_timer);
-
-	rktest_log_info("[----------] ", "Global test environment tear-down.\n");
-	rktest_log_info("[==========] ", "%zu tests from %zu test suites ran. ", env.total_num_filtered_tests, env.total_num_filtered_suites);
-	if (config.print_timestamps_enabled) {
-		printf("(%d ms total)", total_time_ms);
-	}
-	printf("\n");
-	rktest_log_info("[  PASSED  ] ", "%zu tests.\n", report.num_passed_tests);
-
-	const bool tests_failed = vec_len(report.failed_tests) > 0;
-	if (tests_failed) {
-		print_failed_tests(&report);
-	}
-
-	if (env.total_num_disabled_tests > 0) {
-		if (!tests_failed) {
-			printf("\n");
+	for (unsigned run = 0; run < config.repeat; run++) {
+		if (config.repeat > 1) {
+			printf("\nRepeating all tests (iteration %d) . . .\n\n", run + 1);
 		}
-		rktest_printf_yellow("  YOU HAVE %zu DISABLED TEST%s\n", env.total_num_disabled_tests, env.total_num_disabled_tests > 1 ? "S" : "");
-	}
+		if (*config.test_filter) {
+			rktest_printf_yellow("Note: Test filter = %s\n", config.test_filter);
+		}
+		if (config.shuffle_seed != 0) {
+			rktest_printf_yellow("Note: Randomizing tests' orders with a seed of %u .\n", config.shuffle_seed + run);
+			srand(config.shuffle_seed + run);
+			vec_shuffle(env.test_suites);
+		}
 
-	free_test_report(&report);
+		rktest_log_info("[==========] ", "Running %zu tests from %zu test suites.\n", env.total_num_filtered_tests, env.total_num_filtered_suites);
+		rktest_log_info("[----------] ", "Global test environment set-up.\n");
+
+		rktest_timer_t total_time_timer = rktest_timer_start();
+		rktest_report_t report = run_all_tests(&env, &config);
+		rktest_usec_t total_time_ms = rktest_timer_stop(&total_time_timer);
+
+		rktest_log_info("[----------] ", "Global test environment tear-down.\n");
+		rktest_log_info("[==========] ", "%zu tests from %zu test suites ran. ", env.total_num_filtered_tests, env.total_num_filtered_suites);
+		if (config.print_timestamps_enabled) {
+			printf("(%lld ms total)", (total_time_ms + 500) / 1000);
+		}
+		printf("\n");
+		rktest_log_info("[  PASSED  ] ", "%zu tests.\n", report.num_passed_tests);
+
+		tests_failed = vec_len(report.failed_tests) > 0;
+		if (tests_failed) {
+			print_failed_tests(&report);
+		}
+
+		if (env.total_num_disabled_tests > 0) {
+			if (!tests_failed) {
+				printf("\n");
+			}
+			rktest_printf_yellow("  YOU HAVE %zu DISABLED TEST%s\n", env.total_num_disabled_tests, env.total_num_disabled_tests > 1 ? "S" : "");
+		}
+
+		free_test_report(&report);
+	}
 	free_test_env(&env);
 
 	return tests_failed;
@@ -1384,13 +1439,13 @@ static void run_command(const char* command, int* exit_code, char* stderr_buf, i
 		DWORD bytes_read = 0;
 		int total_read = 0;
 		while (total_read < stderr_buf_size - 1) {
-			DWORD bytes_to_read = stderr_buf_size - 1 - total_read;
+			DWORD bytes_to_read = (unsigned)(stderr_buf_size - 1 - total_read);
 
 			if (!ReadFile(stderr_read, stderr_buf + total_read, bytes_to_read, &bytes_read, NULL) || bytes_read == 0) {
 				break;
 			}
 
-			total_read += bytes_read;
+			total_read += (int)bytes_read;
 		}
 		stderr_buf[total_read] = '\0';
 	}
@@ -1411,8 +1466,8 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 	/* Build command */
 	char test_exe[MAX_PATH];
 	GetModuleFileName(NULL, test_exe, MAX_PATH);
-	char command[MAX_PATH];
-	snprintf(command, MAX_PATH, "%s --rktest_filter=\"%s.%s\" --rktest_death_line=%d", test_exe, rktest_current_suite_name(), rktest_current_test_name(), test_line);
+	char command[1024];
+	snprintf(command, sizeof command, "%s --rktest_filter=\"%s.%s\" --rktest_death_line=%d", test_exe, rktest_current_suite_name(), rktest_current_test_name(), test_line);
 
 	/* Run command */
 	char actual_stderr[1024];
@@ -1435,7 +1490,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 	// Windows will output \r\n for newlines, but usually the user is just using \n.
 	// To make it saner to compare stderr, we just ignore the newline characters.
 	char expected_stderr[1024];
-	strncpy(expected_stderr, expected_stderr_in, sizeof(expected_stderr));
+	strncpy(expected_stderr, expected_stderr_in, sizeof(expected_stderr) - 1);
 	size_t actual_stderr_length = strlen(actual_stderr);
 	size_t expected_stderr_length = strlen(expected_stderr);
 	if (actual_stderr_length > 0 && actual_stderr[actual_stderr_length - 1] == '\n') {
