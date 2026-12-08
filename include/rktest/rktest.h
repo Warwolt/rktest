@@ -1304,7 +1304,7 @@ static rktest_report_t run_all_tests(rktest_environment_t* env, const rktest_con
 		rktest_usec_t suite_time_ms = rktest_timer_stop(&suite_timer);
 		rktest_log_info("[----------] ", "%zu tests from %s ", num_filtered_tests, suite->name);
 		if (config->print_timestamps_enabled) {
-			printf("(%lld ms total)", (suite_time_ms + 500) / 1000;
+			printf("(%lld ms total)", (suite_time_ms + 500) / 1000);
 		}
 		printf("\n\n");
 	}
