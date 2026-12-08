@@ -299,6 +299,7 @@ int rktest_main(int argc, const char* argv[]);
 #define RKTEST_PRINT_INFO(...) printf(__VA_ARGS__), puts("\n")
 #define RKTEST_PRINT_RKTEST_EMPTY puts(" ") // should be: puts(""); but done to output same as before.
 #define RKTEST_EMPTY (void)0
+#define RKTEST_PRINT_ puts(" ")             // for FAIL() / ADD_FAILURE() only.
 
 // Collects all the information from a TEST() macro
 //
@@ -332,13 +333,13 @@ bool rktest_doubles_within_4_ulp(double lhs, double rhs);
 bool rktest_run_death_test(const char* test_file, int test_line, const char* expected_stderr);
 #endif
 
-#define RKTEST_FAIL(is_assert, info)                \
+#define RKTEST_FAIL(is_assert, ...)                 \
 	do {                                            \
 		if (rktest_filenames_enabled()) {           \
 			printf("%s(%d): ", __FILE__, __LINE__); \
 		}                                           \
 		printf("Failed\n");                         \
-		RKTEST_PRINT_##info;                        \
+		RKTEST_PRINT_##__VA_ARGS__;                 \
 		rktest_fail_current_test();                 \
 		if (is_assert) {                            \
 			return;                                 \
