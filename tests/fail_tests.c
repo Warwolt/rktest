@@ -7,7 +7,7 @@ TEST(fail_tests, fail_test) {
 }
 
 TEST(fail_tests, fail_info_test) {
-	FAIL_INFO("Hello world\n");
+	FAIL(INFO("Hello world"));
 }
 
 TEST(fail_tests, add_failiure_test) {
@@ -16,7 +16,7 @@ TEST(fail_tests, add_failiure_test) {
 }
 
 TEST(fail_tests, add_failiure_info_test) {
-	ADD_FAILURE_INFO("Hello world\n");
+	ADD_FAILURE(INFO("Hello world"));
 	EXPECT_EQ(2 + 2, 5); // this should run and fail
 }
 

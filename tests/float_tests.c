@@ -14,8 +14,8 @@ TEST(float_tests, float_equal) {
 }
 
 TEST(float_tests, float_equal_info) {
-	ASSERT_FLOAT_EQ_INFO(float_sum, 0.9f, "Hello world!\n");
-	EXPECT_FLOAT_EQ_INFO(float_sum, 0.9f, "Hello world!\n");
+	ASSERT_FLOAT_EQ(float_sum, 0.9f, INFO("Hello world!"));
+	EXPECT_FLOAT_EQ(float_sum, 0.9f, INFO("Hello world!"));
 }
 
 TEST(float_tests, double_equal) {
@@ -24,6 +24,6 @@ TEST(float_tests, double_equal) {
 }
 
 TEST(float_tests, double_equal_info) {
-	ASSERT_DOUBLE_EQ_INFO(double_sum, 0.9, "Hello world!\n");
-	EXPECT_DOUBLE_EQ_INFO(double_sum, 0.9, "Hello world!\n");
+	ASSERT_DOUBLE_EQ(double_sum, 0.9, INFO("Hello world!"));
+	EXPECT_DOUBLE_EQ(double_sum, 0.9, INFO("Hello world!"));
 }

@@ -75,8 +75,8 @@
 //   Each kind of assertion comes in two flavors, EXPECT_* macros which fails
 //   the test if its conditions is not met but continous running the test.
 //
-//   Additionally, every assertion has a *_INFO variant that allows printing a
-//   user defined string on test failure.
+//   Additionally, every assertion may take an optional trailing INFO(fmt, ...)
+//   argument that allows printing a user defined string on test failure.
 //
 //   Bool assertions:
 //   | Macro name           | Assertion               |
@@ -84,7 +84,7 @@
 //   | EXPECT_TRUE(actual)  | `actual` equals `true`  |
 //   | EXPECT_FALSE(actual) | `actual` equals `false` |
 //
-//   Integer assertions:
+//   Integer (long long) assertions:
 //   | Macro name                  | Assertion              |
 //   | --------------------------- | ---------------------- |
 //   | EXPECT_EQ(actual, expected) | `actual` == `expected` |
@@ -93,16 +93,6 @@
 //   | EXPECT_LE(actual, expected) | `actual `<= `expected` |
 //   | EXPECT_GT(actual, expected) | `actual `> `expected`  |
 //   | EXPECT_GE(actual, expected) | `actual `>= `expected` |
-//
-//   Long assertions:
-//   | Macro name                       | Assertion              |
-//   | -------------------------------- | ---------------------- |
-//   | EXPECT_LONG_EQ(actual, expected) | `actual` == `expected` |
-//   | EXPECT_LONG_NE(actual, expected) | `actual` != `expected` |
-//   | EXPECT_LONG_LT(actual, expected) | `actual` < `expected`  |
-//   | EXPECT_LONG_LE(actual, expected) | `actual `<= `expected` |
-//   | EXPECT_LONG_GT(actual, expected) | `actual `> `expected`  |
-//   | EXPECT_LONG_GE(actual, expected) | `actual `>= `expected` |
 //
 //   Pointer assertions:
 //   | Macro name                      | Assertion              |
@@ -130,10 +120,10 @@
 //
 //   Failure assertions:
 //
-//   | Macro name    | Assertion                                                                        |
-//   | ------------- | -------------------------------------------------------------------------------- |
-//   | FAIL()        | Generates a fatal failure, which returns from the current test.                  |
-//   | ADD_FAILURE() | Generates a nonfatal failure, which allows the current test to continue running. |
+//   | Macro name       | Assertion                                                                        |
+//   | ---------------- | -------------------------------------------------------------------------------- |
+//   | FAIL()           | Generates a fatal failure, which returns from the current test.                  |
+//   | ADD_FAILURE()    | Generates a nonfatal failure, which allows the current test to continue running. |
 //
 //   Death tests:
 //
@@ -217,141 +207,73 @@ int rktest_main(int argc, const char* argv[]);
 	void SUITE##_teardown(void)
 
 /* Failure macro */
-#define FAIL() RKTEST_FAIL(true, " ")
-#define FAIL_INFO(...) RKTEST_FAIL(true, __VA_ARGS__)
-#define ADD_FAILURE() RKTEST_FAIL(false, " ")
-#define ADD_FAILURE_INFO(...) RKTEST_FAIL(false, __VA_ARGS__)
+#define FAIL(opt_info) RKTEST_FAIL(true, opt_info)
+#define ADD_FAILURE(opt_info) RKTEST_FAIL(false, opt_info)
 
 /* Bool checks */
-#define EXPECT_TRUE(expr) RKTEST_CHECK_BOOL(expr, true, RKTEST_CHECK_EXPECT, " ")
-#define EXPECT_FALSE(lhs) RKTEST_CHECK_BOOL(lhs, false, RKTEST_CHECK_EXPECT, " ")
+#define EXPECT_TRUE(...) RKTEST_CHECK_BOOL(RKTEST_CHECK_EXPECT, true, __VA_ARGS__,RKTEST_EMPTY)
+#define EXPECT_FALSE(...) RKTEST_CHECK_BOOL(RKTEST_CHECK_EXPECT, false, __VA_ARGS__,RKTEST_EMPTY)
 
-#define ASSERT_TRUE(expr) RKTEST_CHECK_BOOL(expr, true, RKTEST_CHECK_ASSERT, " ")
-#define ASSERT_FALSE(lhs) RKTEST_CHECK_BOOL(lhs, false, RKTEST_CHECK_ASSERT, " ")
+#define ASSERT_TRUE(...) RKTEST_CHECK_BOOL(RKTEST_CHECK_ASSERT, true, __VA_ARGS__,RKTEST_EMPTY)
+#define ASSERT_FALSE(...) RKTEST_CHECK_BOOL(RKTEST_CHECK_ASSERT, false, __VA_ARGS__,RKTEST_EMPTY)
 
-#define EXPECT_TRUE_INFO(expr, ...) RKTEST_CHECK_BOOL(expr, true, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-#define EXPECT_FALSE_INFO(lhs, ...) RKTEST_CHECK_BOOL(lhs, false, RKTEST_CHECK_EXPECT, __VA_ARGS__)
+/* Integer (long long) checks */
+#define EXPECT_EQ(lhs, ...) RKTEST_CHECK_EQ(RKTEST_CHECK_EXPECT,      long long, "%lld", lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define EXPECT_NE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, !=, long long, "%lld", lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define EXPECT_LT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, < , long long, "%lld", lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define EXPECT_LE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, <=, long long, "%lld", lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define EXPECT_GT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, > , long long, "%lld", lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define EXPECT_GE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, >=, long long, "%lld", lhs, __VA_ARGS__,RKTEST_EMPTY)
 
-#define ASSERT_TRUE_INFO(expr, ...) RKTEST_CHECK_BOOL(expr, true, RKTEST_CHECK_ASSERT, __VA_ARGS__)
-#define ASSERT_FALSE_INFO(lhs, ...) RKTEST_CHECK_BOOL(lhs, false, RKTEST_CHECK_ASSERT, __VA_ARGS__)
-
-/* Integer checks */
-#define EXPECT_EQ(lhs, rhs) RKTEST_CHECK_EQ(int, "%d", lhs, rhs, RKTEST_CHECK_EXPECT, " ")
-#define EXPECT_NE(lhs, rhs) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, !=, RKTEST_CHECK_EXPECT, " ")
-#define EXPECT_LT(lhs, rhs) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, <, RKTEST_CHECK_EXPECT, " ")
-#define EXPECT_LE(lhs, rhs) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, <=, RKTEST_CHECK_EXPECT, " ")
-#define EXPECT_GT(lhs, rhs) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, >, RKTEST_CHECK_EXPECT, " ")
-#define EXPECT_GE(lhs, rhs) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, >=, RKTEST_CHECK_EXPECT, " ")
-
-#define ASSERT_EQ(lhs, rhs) RKTEST_CHECK_EQ(int, "%d", lhs, rhs, RKTEST_CHECK_ASSERT, " ")
-#define ASSERT_NE(lhs, rhs) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, !=, RKTEST_CHECK_ASSERT, " ")
-#define ASSERT_LT(lhs, rhs) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, <, RKTEST_CHECK_ASSERT, " ")
-#define ASSERT_LE(lhs, rhs) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, <=, RKTEST_CHECK_ASSERT, " ")
-#define ASSERT_GT(lhs, rhs) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, >, RKTEST_CHECK_ASSERT, " ")
-#define ASSERT_GE(lhs, rhs) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, >=, RKTEST_CHECK_ASSERT, " ")
-
-#define EXPECT_EQ_INFO(lhs, rhs, ...) RKTEST_CHECK_EQ(int, "%d", lhs, rhs, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-#define EXPECT_NE_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, !=, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-#define EXPECT_LT_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, <, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-#define EXPECT_LE_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, <=, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-#define EXPECT_GT_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, >, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-#define EXPECT_GE_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, >=, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-
-#define ASSERT_EQ_INFO(lhs, rhs, ...) RKTEST_CHECK_EQ(int, "%d", lhs, rhs, RKTEST_CHECK_ASSERT, __VA_ARGS__)
-#define ASSERT_NE_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, !=, RKTEST_CHECK_ASSERT, __VA_ARGS__)
-#define ASSERT_LT_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, <, RKTEST_CHECK_ASSERT, __VA_ARGS__)
-#define ASSERT_LE_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, <=, RKTEST_CHECK_ASSERT, __VA_ARGS__)
-#define ASSERT_GT_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, >, RKTEST_CHECK_ASSERT, __VA_ARGS__)
-#define ASSERT_GE_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(int, "%d", lhs, rhs, >=, RKTEST_CHECK_ASSERT, __VA_ARGS__)
-
-/* Long checks */
-#define EXPECT_LONG_EQ(lhs, rhs) RKTEST_CHECK_EQ(long, "%ld", lhs, rhs, RKTEST_CHECK_EXPECT, " ")
-#define EXPECT_LONG_NE(lhs, rhs) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, !=, RKTEST_CHECK_EXPECT, " ")
-#define EXPECT_LONG_LT(lhs, rhs) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, <, RKTEST_CHECK_EXPECT, " ")
-#define EXPECT_LONG_LE(lhs, rhs) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, <=, RKTEST_CHECK_EXPECT, " ")
-#define EXPECT_LONG_GT(lhs, rhs) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, >, RKTEST_CHECK_EXPECT, " ")
-#define EXPECT_LONG_GE(lhs, rhs) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, >=, RKTEST_CHECK_EXPECT, " ")
-
-#define ASSERT_LONG_EQ(lhs, rhs) RKTEST_CHECK_EQ(long, "%ld", lhs, rhs, RKTEST_CHECK_ASSERT, " ")
-#define ASSERT_LONG_NE(lhs, rhs) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, !=, RKTEST_CHECK_ASSERT, " ")
-#define ASSERT_LONG_LT(lhs, rhs) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, <, RKTEST_CHECK_ASSERT, " ")
-#define ASSERT_LONG_LE(lhs, rhs) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, <=, RKTEST_CHECK_ASSERT, " ")
-#define ASSERT_LONG_GT(lhs, rhs) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, >, RKTEST_CHECK_ASSERT, " ")
-#define ASSERT_LONG_GE(lhs, rhs) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, >=, RKTEST_CHECK_ASSERT, " ")
-
-#define EXPECT_LONG_EQ_INFO(lhs, rhs, ...) RKTEST_CHECK_EQ(long, "%ld", lhs, rhs, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-#define EXPECT_LONG_NE_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, !=, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-#define EXPECT_LONG_LT_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, <, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-#define EXPECT_LONG_LE_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, <=, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-#define EXPECT_LONG_GT_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, >, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-#define EXPECT_LONG_GE_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, >=, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-
-#define ASSERT_LONG_EQ_INFO(lhs, rhs, ...) RKTEST_CHECK_EQ(long, "%ld", lhs, rhs, RKTEST_CHECK_ASSERT, __VA_ARGS__)
-#define ASSERT_LONG_NE_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, !=, RKTEST_CHECK_ASSERT, __VA_ARGS__)
-#define ASSERT_LONG_LT_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, <, RKTEST_CHECK_ASSERT, __VA_ARGS__)
-#define ASSERT_LONG_LE_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, <=, RKTEST_CHECK_ASSERT, __VA_ARGS__)
-#define ASSERT_LONG_GT_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, >, RKTEST_CHECK_ASSERT, __VA_ARGS__)
-#define ASSERT_LONG_GE_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(long, "%ld", lhs, rhs, >=, RKTEST_CHECK_ASSERT, __VA_ARGS__)
+#define ASSERT_EQ(lhs, ...) RKTEST_CHECK_EQ(RKTEST_CHECK_ASSERT,      long long, "%lld", lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define ASSERT_NE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, !=, long long, "%lld", lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define ASSERT_LT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, < , long long, "%lld", lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define ASSERT_LE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, <=, long long, "%lld", lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define ASSERT_GT(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, > , long long, "%lld", lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define ASSERT_GE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, >=, long long, "%lld", lhs, __VA_ARGS__,RKTEST_EMPTY)
 
 /* Pointer assertions */
-#define EXPECT_PTR_EQ(lhs, rhs) RKTEST_CHECK_EQ(void*, "%p", (void*)(lhs), (void*)(rhs), RKTEST_CHECK_EXPECT, " ")
-#define EXPECT_PTR_NE(lhs, rhs) RKTEST_CHECK_CMP(void*, "%p", (void*)(lhs), (void*)(rhs), !=, RKTEST_CHECK_EXPECT, " ")
+#define EXPECT_PTR_EQ(lhs, ...) RKTEST_CHECK_EQ(RKTEST_CHECK_EXPECT,      void*, "%p", lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define EXPECT_PTR_NE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_EXPECT, !=, void*, "%p", lhs, __VA_ARGS__,RKTEST_EMPTY)
 
-#define ASSERT_PTR_EQ(lhs, rhs) RKTEST_CHECK_EQ(void*, "%p", (void*)(lhs), (void*)(rhs), RKTEST_CHECK_ASSERT, " ")
-#define ASSERT_PTR_NE(lhs, rhs) RKTEST_CHECK_CMP(void*, "%p", (void*)(lhs), (void*)(rhs), !=, RKTEST_CHECK_ASSERT, " ")
-
-#define EXPECT_PTR_EQ_INFO(lhs, rhs, ...) RKTEST_CHECK_EQ(void*, "%p", (void*)(lhs), (void*)(rhs), RKTEST_CHECK_EXPECT, __VA_ARGS__)
-#define EXPECT_PTR_NE_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(void*, "%p", (void*)(lhs), (void*)(rhs), !=, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-
-#define ASSERT_PTR_EQ_INFO(lhs, rhs, ...) RKTEST_CHECK_EQ(void*, "%p", (void*)(lhs), (void*)(rhs), RKTEST_CHECK_ASSERT, __VA_ARGS__)
-#define ASSERT_PTR_NE_INFO(lhs, rhs, ...) RKTEST_CHECK_CMP(void*, "%p", (void*)(lhs), (void*)(rhs), !=, RKTEST_CHECK_ASSERT, __VA_ARGS__)
+#define ASSERT_PTR_EQ(lhs, ...) RKTEST_CHECK_EQ(RKTEST_CHECK_ASSERT,      void*, "%p", lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define ASSERT_PTR_NE(lhs, ...) RKTEST_CHECK_CMP(RKTEST_CHECK_ASSERT, !=, void*, "%p", lhs, __VA_ARGS__,RKTEST_EMPTY)
 
 /* Floating point checks */
 // Checks that two floats are within 4 Units in the Last Place
 // (Based on the same technique used in Google Test)
 // https://en.wikipedia.org/wiki/Unit_in_the_last_place
 // https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition/
-#define EXPECT_FLOAT_EQ(lhs, rhs) RKTEST_CHECK_FLOAT_EQ(float, lhs, rhs, rktest_floats_within_4_ulp, RKTEST_CHECK_EXPECT, " ")
-#define EXPECT_FLOAT_EQ_INFO(lhs, rhs, ...) RKTEST_CHECK_FLOAT_EQ(float, lhs, rhs, rktest_floats_within_4_ulp, RKTEST_CHECK_EXPECT, __VA_ARGS__)
+#define EXPECT_FLOAT_EQ(lhs, ...) RKTEST_CHECK_FLOAT_EQ(RKTEST_CHECK_EXPECT, float, rktest_floats_within_4_ulp, lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define ASSERT_FLOAT_EQ(lhs, ...) RKTEST_CHECK_FLOAT_EQ(RKTEST_CHECK_ASSERT, float, rktest_floats_within_4_ulp, lhs, __VA_ARGS__,RKTEST_EMPTY)
 
-#define ASSERT_FLOAT_EQ(lhs, rhs) RKTEST_CHECK_FLOAT_EQ(float, lhs, rhs, rktest_floats_within_4_ulp, RKTEST_CHECK_ASSERT, " ")
-#define ASSERT_FLOAT_EQ_INFO(lhs, rhs, ...) RKTEST_CHECK_FLOAT_EQ(float, lhs, rhs, rktest_floats_within_4_ulp, RKTEST_CHECK_ASSERT, __VA_ARGS__)
-
-#define EXPECT_DOUBLE_EQ(lhs, rhs) RKTEST_CHECK_FLOAT_EQ(double, lhs, rhs, rktest_doubles_within_4_ulp, RKTEST_CHECK_EXPECT, " ")
-#define EXPECT_DOUBLE_EQ_INFO(lhs, rhs, ...) RKTEST_CHECK_FLOAT_EQ(double, lhs, rhs, rktest_doubles_within_4_ulp, RKTEST_CHECK_EXPECT, __VA_ARGS__)
-
-#define ASSERT_DOUBLE_EQ(lhs, rhs) RKTEST_CHECK_FLOAT_EQ(double, lhs, rhs, rktest_doubles_within_4_ulp, RKTEST_CHECK_ASSERT, " ")
-#define ASSERT_DOUBLE_EQ_INFO(lhs, rhs, ...) RKTEST_CHECK_FLOAT_EQ(double, lhs, rhs, rktest_doubles_within_4_ulp, RKTEST_CHECK_ASSERT, __VA_ARGS__)
+#define EXPECT_DOUBLE_EQ(lhs, ...) RKTEST_CHECK_FLOAT_EQ(RKTEST_CHECK_EXPECT, double, rktest_doubles_within_4_ulp, lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define ASSERT_DOUBLE_EQ(lhs, ...) RKTEST_CHECK_FLOAT_EQ(RKTEST_CHECK_ASSERT, double, rktest_doubles_within_4_ulp, lhs, __VA_ARGS__,RKTEST_EMPTY)
 
 /* String checks */
-#define EXPECT_STREQ(lhs, rhs) RKTEST_CHECK_STREQ(lhs, rhs, RKTEST_CHECK_EXPECT, RKTEST_MATCH_CASE, " ")
-#define EXPECT_STRNE(lhs, rhs) RKTEST_CHECK_STRNE(lhs, rhs, RKTEST_CHECK_EXPECT, RKTEST_MATCH_CASE, " ")
-#define EXPECT_CASE_STREQ(lhs, rhs) RKTEST_CHECK_STREQ(lhs, rhs, RKTEST_CHECK_EXPECT, RKTEST_CASE_INSENSETIVE, " ")
-#define EXPECT_CASE_STRNE(lhs, rhs) RKTEST_CHECK_STRNE(lhs, rhs, RKTEST_CHECK_EXPECT, RKTEST_CASE_INSENSETIVE, " ")
-#define EXPECT_CHAR_EQ(lhs, rhs) RKTEST_CHECK_CHAR_EQ(lhs, rhs, RKTEST_CHECK_EXPECT, " ")
+#define EXPECT_STREQ(lhs, ...) RKTEST_CHECK_STREQ(RKTEST_CHECK_EXPECT, RKTEST_MATCH_CASE, lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define EXPECT_STRNE(lhs, ...) RKTEST_CHECK_STRNE(RKTEST_CHECK_EXPECT, RKTEST_MATCH_CASE, lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define EXPECT_STRCASEEQ(lhs, ...) RKTEST_CHECK_STREQ(RKTEST_CHECK_EXPECT, RKTEST_CASE_INSENSETIVE, lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define EXPECT_STRCASENE(lhs, ...) RKTEST_CHECK_STRNE(RKTEST_CHECK_EXPECT, RKTEST_CASE_INSENSETIVE, lhs, __VA_ARGS__,RKTEST_EMPTY)
 
-#define EXPECT_STREQ_INFO(lhs, rhs, ...) RKTEST_CHECK_STREQ(lhs, rhs, RKTEST_CHECK_EXPECT, RKTEST_MATCH_CASE, __VA_ARGS__)
-#define EXPECT_STRNE_INFO(lhs, rhs, ...) RKTEST_CHECK_STRNE(lhs, rhs, RKTEST_CHECK_EXPECT, RKTEST_MATCH_CASE, __VA_ARGS__)
-#define EXPECT_CASE_STREQ_INFO(lhs, rhs, ...) RKTEST_CHECK_STREQ(lhs, rhs, RKTEST_CHECK_EXPECT, RKTEST_CASE_INSENSETIVE, __VA_ARGS__)
-#define EXPECT_CASE_STRNE_INFO(lhs, rhs, ...) RKTEST_CHECK_STRNE(lhs, rhs, RKTEST_CHECK_EXPECT, RKTEST_CASE_INSENSETIVE, __VA_ARGS__)
-#define EXPECT_CHAR_EQ_INFO(lhs, rhs, ...) RKTEST_CHECK_CHAR_EQ(lhs, rhs, RKTEST_CHECK_EXPECT, __VA_ARGS__)
+#define ASSERT_STREQ(lhs, ...) RKTEST_CHECK_STREQ(RKTEST_CHECK_ASSERT, RKTEST_MATCH_CASE, lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define ASSERT_STRNE(lhs, ...) RKTEST_CHECK_STRNE(RKTEST_CHECK_ASSERT, RKTEST_MATCH_CASE, lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define ASSERT_STRCASEEQ(lhs, ...) RKTEST_CHECK_STREQ(RKTEST_CHECK_ASSERT, RKTEST_CASE_INSENSETIVE, lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define ASSERT_STRCASENE(lhs, ...) RKTEST_CHECK_STRNE(RKTEST_CHECK_ASSERT, RKTEST_CASE_INSENSETIVE, lhs, __VA_ARGS__,RKTEST_EMPTY)
 
-#define ASSERT_STREQ(lhs, rhs) RKTEST_CHECK_STREQ(lhs, rhs, RKTEST_CHECK_ASSERT, RKTEST_MATCH_CASE, " ")
-#define ASSERT_STRNE(lhs, rhs) RKTEST_CHECK_STRNE(lhs, rhs, RKTEST_CHECK_ASSERT, RKTEST_MATCH_CASE, " ")
-#define ASSERT_CASE_STREQ(lhs, rhs) RKTEST_CHECK_STREQ(lhs, rhs, RKTEST_CHECK_ASSERT, RKTEST_CASE_INSENSETIVE, " ")
-#define ASSERT_CASE_STRNE(lhs, rhs) RKTEST_CHECK_STRNE(lhs, rhs, RKTEST_CHECK_ASSERT, RKTEST_CASE_INSENSETIVE, " ")
-#define ASSERT_CHAR_EQ(lhs, rhs) RKTEST_CHECK_CHAR_EQ(lhs, rhs, RKTEST_CHECK_ASSERT, " ")
+// RKTEST alternative case-insensitive string check names
+#define EXPECT_CASE_STREQ EXPECT_STRCASEEQ
+#define EXPECT_CASE_STRNE EXPECT_STRCASENE
+#define ASSERT_CASE_STREQ ASSERT_STRCASEEQ
+#define ASSERT_CASE_STRNE ASSERT_STRCASENE
 
-#define ASSERT_STREQ_INFO(lhs, rhs, ...) RKTEST_CHECK_STREQ(lhs, rhs, RKTEST_CHECK_ASSERT, RKTEST_MATCH_CASE, __VA_ARGS__)
-#define ASSERT_STRNE_INFO(lhs, rhs, ...) RKTEST_CHECK_STRNE(lhs, rhs, RKTEST_CHECK_ASSERT, RKTEST_MATCH_CASE, __VA_ARGS__)
-#define ASSERT_CASE_STREQ_INFO(lhs, rhs, ...) RKTEST_CHECK_STREQ(lhs, rhs, RKTEST_CHECK_ASSERT, RKTEST_CASE_INSENSETIVE, __VA_ARGS__)
-#define ASSERT_CASE_STRNE_INFO(lhs, rhs, ...) RKTEST_CHECK_STRNE(lhs, rhs, RKTEST_CHECK_ASSERT, RKTEST_CASE_INSENSETIVE, __VA_ARGS__)
-#define ASSERT_CHAR_EQ_INFO(lhs, rhs, ...) RKTEST_CHECK_CHAR_EQ(lhs, rhs, RKTEST_CHECK_ASSERT, __VA_ARGS__)
+#define EXPECT_CHAR_EQ(lhs, ...) RKTEST_CHECK_CHAR_EQ(RKTEST_CHECK_EXPECT, lhs, __VA_ARGS__,RKTEST_EMPTY)
+#define ASSERT_CHAR_EQ(lhs, ...) RKTEST_CHECK_CHAR_EQ(RKTEST_CHECK_ASSERT, lhs, __VA_ARGS__,RKTEST_EMPTY)
 
 #if defined(_WIN32)
 // TODO: implement death test support on Linux / MacOS
-#define EXPECT_DEATH(expr, expected_stderr) RKTEST_CHECK_DEATH(expr, expected_stderr, RKTEST_CHECK_EXPECT)
-#define ASSERT_DEATH(expr, expected_stderr) RKTEST_CHECK_DEATH(expr, expected_stderr, RKTEST_CHECK_ASSERT)
+#define EXPECT_DEATH(expr, expected_stderr) RKTEST_CHECK_DEATH(RKTEST_CHECK_EXPECT, expr, expected_stderr)
+#define ASSERT_DEATH(expr, expected_stderr) RKTEST_CHECK_DEATH(RKTEST_CHECK_ASSERT, expr, expected_stderr)
 #endif
 
 /* Test runner internals ---------------------------------------------------- */
@@ -372,6 +294,12 @@ int rktest_main(int argc, const char* argv[]);
 #else
 #define ADD_TO_MEMORY_SECTION_END
 #endif
+
+// Enable INFO() argument; no printf emitted if INFO() not given.
+#define RKTEST_PRINT_INFO(...) printf(__VA_ARGS__), puts("\n")
+#define RKTEST_PRINT_RKTEST_EMPTY puts(" ") // should be: puts(""); but done to output same as before.
+#define RKTEST_EMPTY (void)0
+#define RKTEST_PRINT_ puts(" ")             // for FAIL() / ADD_FAILURE() only.
 
 // Collects all the information from a TEST() macro
 //
@@ -411,15 +339,14 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 			printf("%s(%d): ", __FILE__, __LINE__); \
 		}                                           \
 		printf("Failed\n");                         \
-		printf(__VA_ARGS__);                        \
-		printf("\n");                               \
+		RKTEST_PRINT_##__VA_ARGS__;                 \
 		rktest_fail_current_test();                 \
 		if (is_assert) {                            \
 			return;                                 \
 		}                                           \
 	} while (0)
 
-#define RKTEST_CHECK_BOOL(actual, expected, is_assert, ...)            \
+#define RKTEST_CHECK_BOOL(is_assert, expected, actual, ...)            \
 	do {                                                               \
 		const bool actual_val = actual;                                \
 		const bool expected_val = expected;                            \
@@ -430,8 +357,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 			printf("error: Value of: `%s`:\n", #actual);               \
 			printf("  Actual: %s\n", actual_val ? "true" : "false");   \
 			printf("Expected: %s\n", expected_val ? "true" : "false"); \
-			printf(__VA_ARGS__);                                       \
-			printf("\n");                                              \
+			RKTEST_PRINT_##__VA_ARGS__;                                \
 			rktest_fail_current_test();                                \
 			if (is_assert) {                                           \
 				return;                                                \
@@ -439,7 +365,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 		}                                                              \
 	} while (0)
 
-#define RKTEST_CHECK_EQ(type, fmt, lhs, rhs, is_assert, ...)           \
+#define RKTEST_CHECK_EQ(is_assert, type, fmt, lhs, rhs, ...)           \
 	do {                                                               \
 		const type lhs_val = lhs;                                      \
 		const type rhs_val = rhs;                                      \
@@ -456,8 +382,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 			const bool rhs_is_literal = rktest_string_is_number(#rhs); \
 			if (!rhs_is_literal)                                       \
 				printf("    Which is: " fmt "\n", rhs_val);            \
-			printf(__VA_ARGS__);                                       \
-			printf("\n");                                              \
+			RKTEST_PRINT_##__VA_ARGS__;                                \
 			rktest_fail_current_test();                                \
 			if (is_assert) {                                           \
 				return;                                                \
@@ -465,7 +390,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 		}                                                              \
 	} while (0)
 
-#define RKTEST_CHECK_CMP(type, fmt, lhs, rhs, op, is_assert, ...)                                                    \
+#define RKTEST_CHECK_CMP(is_assert, op, type, fmt, lhs, rhs, ...)                                                    \
 	do {                                                                                                             \
 		const type lhs_val = lhs;                                                                                    \
 		const type rhs_val = rhs;                                                                                    \
@@ -474,8 +399,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 				printf("%s(%d): ", __FILE__, __LINE__);                                                              \
 			}                                                                                                        \
 			printf("error: Expected (%s) %s (%s), actual: " fmt " vs " fmt "\n", #lhs, #op, #rhs, lhs_val, rhs_val); \
-			printf(__VA_ARGS__);                                                                                     \
-			printf("\n");                                                                                            \
+			RKTEST_PRINT_##__VA_ARGS__;                                                                              \
 			rktest_fail_current_test();                                                                              \
 			if (is_assert) {                                                                                         \
 				return;                                                                                              \
@@ -483,7 +407,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 		}                                                                                                            \
 	} while (0)
 
-#define RKTEST_CHECK_FLOAT_EQ(type, lhs, rhs, compare, is_assert, ...) \
+#define RKTEST_CHECK_FLOAT_EQ(is_assert, type, compare, lhs, rhs, ...) \
 	do {                                                               \
 		const type lhs_val = lhs;                                      \
 		const type rhs_val = rhs;                                      \
@@ -496,8 +420,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 			printf("    Which is: %.8f\n", lhs_val);                   \
 			printf("  %s\n", #rhs);                                    \
 			printf("    Which is: %.8f\n", rhs_val);                   \
-			printf(__VA_ARGS__);                                       \
-			printf("\n");                                              \
+			RKTEST_PRINT_##__VA_ARGS__;                                \
 			rktest_fail_current_test();                                \
 			if (is_assert) {                                           \
 				return;                                                \
@@ -505,7 +428,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 		}                                                              \
 	} while (0)
 
-#define RKTEST_CHECK_STREQ(lhs, rhs, is_assert, match_case, ...)                                         \
+#define RKTEST_CHECK_STREQ(is_assert, match_case, lhs, rhs, ...)                                         \
 	do {                                                                                                 \
 		const char* lhs_val = lhs;                                                                       \
 		const char* rhs_val = rhs;                                                                       \
@@ -524,8 +447,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 				printf("    Which is: %s\n", rhs_val);                                                   \
 			if (!match_case)                                                                             \
 				printf("Ignoring case\n");                                                               \
-			printf(__VA_ARGS__);                                                                         \
-			printf("\n");                                                                                \
+			RKTEST_PRINT_##__VA_ARGS__;                                                                  \
 			rktest_fail_current_test();                                                                  \
 			if (is_assert) {                                                                             \
 				return;                                                                                  \
@@ -533,7 +455,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 		}                                                                                                \
 	} while (0)
 
-#define RKTEST_CHECK_STRNE(lhs, rhs, is_assert, match_case, ...)                                         \
+#define RKTEST_CHECK_STRNE(is_assert, match_case, lhs, rhs, ...)                                         \
 	do {                                                                                                 \
 		const char* lhs_val = lhs;                                                                       \
 		const char* rhs_val = rhs;                                                                       \
@@ -545,8 +467,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 			if (!match_case)                                                                             \
 				printf(" (ignoring case)");                                                              \
 			printf(", actual: \"%s\" vs \"%s\"\n", lhs_val, rhs_val);                                    \
-			printf(__VA_ARGS__);                                                                         \
-			printf("\n");                                                                                \
+			RKTEST_PRINT_##__VA_ARGS__;                                                                  \
 			rktest_fail_current_test();                                                                  \
 			if (is_assert) {                                                                             \
 				return;                                                                                  \
@@ -554,7 +475,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 		}                                                                                                \
 	} while (0)
 
-#define RKTEST_CHECK_CHAR_EQ(lhs, rhs, is_assert, ...)                 \
+#define RKTEST_CHECK_CHAR_EQ(is_assert, lhs, rhs, ...)                 \
 	do {                                                               \
 		const char lhs_val = lhs;                                      \
 		const char rhs_val = rhs;                                      \
@@ -571,8 +492,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 			const bool rhs_is_literal = (#rhs)[0] == '\'';             \
 			if (!rhs_is_literal)                                       \
 				printf("    Which is: '%c' (%d)\n", rhs_val, rhs_val); \
-			printf(__VA_ARGS__);                                       \
-			printf("\n");                                              \
+			RKTEST_PRINT_##__VA_ARGS__;                                       \
 			rktest_fail_current_test();                                \
 			if (is_assert) {                                           \
 				return;                                                \
@@ -580,7 +500,7 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 		}                                                              \
 	} while (0)
 
-#define RKTEST_CHECK_DEATH(expr, expected_stderr, is_assert)                        \
+#define RKTEST_CHECK_DEATH(is_assert, expr, expected_stderr)                        \
 	if (rktest_death_test_line() == __LINE__) {                                     \
 		expr;                                                                       \
 	} else if (rktest_death_test_line() == 0) {                                     \
@@ -1411,8 +1331,8 @@ bool rktest_run_death_test(const char* test_file, int test_line, const char* exp
 	/* Build command */
 	char test_exe[MAX_PATH];
 	GetModuleFileName(NULL, test_exe, MAX_PATH);
-	char command[MAX_PATH];
-	snprintf(command, MAX_PATH, "%s --rktest_filter=\"%s.%s\" --rktest_death_line=%d", test_exe, rktest_current_suite_name(), rktest_current_test_name(), test_line);
+	char command[1024];
+	snprintf(command, sizeof command, "%s --rktest_filter=\"%s.%s\" --rktest_death_line=%d", test_exe, rktest_current_suite_name(), rktest_current_test_name(), test_line);
 
 	/* Run command */
 	char actual_stderr[1024];
